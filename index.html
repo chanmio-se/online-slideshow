@@ -14,7 +14,7 @@
 </head>
 <body>
 
-  <div id="version" aria-label="アプリバージョン">v1.0.11</div>
+  <div id="version" aria-label="アプリバージョン">v1.0.12</div>
   <div id="stage"></div>
 
   <div id="empty">
@@ -71,19 +71,11 @@
     </div>
 
     <div class="field">
-      <label>表示モード</label>
+      <label>表示方法</label>
       <div class="segmented" id="fitModeGroup">
-        <button type="button" data-value="contain" class="active">マージン</button>
-        <button type="button" data-value="cover">Fit</button>
+        <button type="button" data-value="contain" class="active">全体を表示</button>
+        <button type="button" data-value="cover">画面いっぱい</button>
       </div>
-    </div>
-
-    <div class="field" id="marginField">
-      <div class="field-row">
-        <label for="marginRange">余白サイズ</label>
-        <span class="val" id="marginVal">16px</span>
-      </div>
-      <input id="marginRange" type="range" min="0" max="60" step="2" value="16">
     </div>
 
     <div class="field">

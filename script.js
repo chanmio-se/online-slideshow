@@ -20,9 +20,6 @@ const openSettingsBtn = document.getElementById('openSettings');
 const closeSettingsBtn = document.getElementById('closeSettings');
 
 const fitModeGroup = document.getElementById('fitModeGroup');
-const marginField = document.getElementById('marginField');
-const marginRange = document.getElementById('marginRange');
-const marginVal = document.getElementById('marginVal');
 const durationRange = document.getElementById('durationRange');
 const durationVal = document.getElementById('durationVal');
 const portraitGroup = document.getElementById('portraitGroup');
@@ -56,7 +53,6 @@ function loadSettings() {
   try {
     const saved = JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) || '{}');
     if (['contain', 'cover'].includes(saved.fitMode)) state.fitMode = saved.fitMode;
-    if (Number.isFinite(saved.margin) && saved.margin >= 0 && saved.margin <= 60) state.margin = saved.margin;
     if (Number.isFinite(saved.duration) && saved.duration >= 1 && saved.duration <= 30) state.duration = saved.duration;
     if ([1, 2, 3].includes(saved.portraitCount)) state.portraitCount = saved.portraitCount;
     if (['random', ...TRANSITIONS].includes(saved.transition)) state.transition = saved.transition;
@@ -76,7 +72,6 @@ function saveSettings() {
   try {
     localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({
       fitMode: state.fitMode,
-      margin: state.margin,
       duration: state.duration,
       portraitCount: state.portraitCount,
       transition: state.transition,
@@ -93,8 +88,6 @@ function syncSettingsUI() {
   fitModeGroup.querySelectorAll('button').forEach(button => {
     button.classList.toggle('active', button.dataset.value === state.fitMode);
   });
-  marginRange.value = state.margin;
-  marginVal.textContent = `${state.margin}px`;
   durationRange.value = state.duration;
   durationVal.textContent = `${state.duration}秒`;
   portraitGroup.querySelectorAll('button').forEach(button => {
@@ -110,7 +103,6 @@ function applyVisualVars() {
   document.documentElement.style.setProperty('--fit-mode', state.fitMode);
   const pad = state.fitMode === 'contain' ? state.margin : 0;
   document.documentElement.style.setProperty('--slide-padding', `${pad}px`);
-  marginField.style.display = state.fitMode === 'contain' ? 'flex' : 'none';
 }
 
 function detectImageOrientation(url) {
@@ -469,13 +461,6 @@ fitModeGroup.addEventListener('click', (e) => {
   if (!btn) return;
   state.fitMode = btn.dataset.value;
   fitModeGroup.querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn));
-  applyVisualVars();
-  saveSettings();
-});
-
-marginRange.addEventListener('input', () => {
-  state.margin = Number(marginRange.value);
-  marginVal.textContent = `${state.margin}px`;
   applyVisualVars();
   saveSettings();
 });
