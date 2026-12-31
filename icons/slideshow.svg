@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a1228"/>
+      <stop offset="0.52" stop-color="#141b3d"/>
+      <stop offset="1" stop-color="#31205d"/>
+    </linearGradient>
+    <linearGradient id="photo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#d8f4ff"/>
+      <stop offset="0.5" stop-color="#78c9ff"/>
+      <stop offset="1" stop-color="#6c63ff"/>
+    </linearGradient>
+    <linearGradient id="play" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff7bd5"/>
+      <stop offset="1" stop-color="#ffad66"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="16" stdDeviation="18" flood-color="#000" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+  <rect width="512" height="512" fill="url(#background)"/>
+  <circle cx="430" cy="78" r="148" fill="#8c5cff" opacity="0.13"/>
+  <circle cx="64" cy="470" r="170" fill="#25c8ff" opacity="0.11"/>
+  <g filter="url(#shadow)">
+    <rect x="142" y="112" width="260" height="272" rx="34" fill="#ffffff" opacity="0.12" transform="rotate(8 272 248)"/>
+    <rect x="110" y="91" width="276" height="292" rx="36" fill="#080d1e" opacity="0.55" transform="rotate(-7 248 237)"/>
+    <rect x="104" y="83" width="286" height="302" rx="38" fill="url(#photo)"/>
+    <path d="M104 317 188 228l54 57 44-47 104 111v36H104z" fill="#15254d" opacity="0.8"/>
+    <circle cx="184" cy="164" r="31" fill="#fff" opacity="0.85"/>
+    <circle cx="286" cy="256" r="74" fill="#050817" opacity="0.84"/>
+    <path d="m264 211 82 45-82 45z" fill="url(#play)"/>
+  </g>
+</svg>
