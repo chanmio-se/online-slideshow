@@ -123,6 +123,13 @@ html, body {
   z-index: 10;
 }
 
+#empty .notice {
+  margin: 0;
+  color: #aaa;
+  font-size: 13px;
+  text-align: center;
+}
+
 #empty.hidden {
   display: none;
 }
