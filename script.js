@@ -396,6 +396,12 @@ function closeSettings() {
 
 function queueSelectedFiles(input) {
   const fileList = input.files;
+  pickerWaiting = false;
+  clearTimeout(pickerTimer);
+  if (!fileList?.length) {
+    loading.classList.remove('open');
+    return;
+  }
 
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
@@ -405,6 +411,39 @@ function queueSelectedFiles(input) {
     });
   });
 }
+
+let pickerWaiting = false;
+let pickerTimer = null;
+
+function showPickerWaiting() {
+  pickerWaiting = true;
+  clearTimeout(pickerTimer);
+  loadingProgress.removeAttribute('value');
+  loadingText.textContent = '画像を準備中…';
+  loading.classList.add('open');
+}
+
+function hidePickerWaiting() {
+  clearTimeout(pickerTimer);
+  if (!pickerWaiting) return;
+  pickerWaiting = false;
+  loading.classList.remove('open');
+}
+
+// ピッカーのキャンセル時は change が来ないため、復帰後に猶予を置いて閉じる
+function onPickerReturn() {
+  if (!pickerWaiting) return;
+  clearTimeout(pickerTimer);
+  pickerTimer = setTimeout(hidePickerWaiting, 2000);
+}
+
+document.querySelectorAll('label[for="fileInput"], label[for="folderInput"]')
+  .forEach(label => label.addEventListener('click', showPickerWaiting));
+window.addEventListener('focus', onPickerReturn);
+window.addEventListener('pageshow', onPickerReturn);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) onPickerReturn();
+});
 
 // Event listeners
 fileInput.addEventListener('change', (e) => {
