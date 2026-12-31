@@ -128,6 +128,40 @@
       display: none;
     }
 
+    #loading {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(0, 0, 0, 0.78);
+    }
+
+    #loading.open {
+      display: flex;
+    }
+
+    .loading-panel {
+      width: min(320px, 100%);
+      text-align: center;
+    }
+
+    .loading-panel progress {
+      display: block;
+      width: 100%;
+      height: 8px;
+      margin: 14px 0 8px;
+      accent-color: #f2f2f2;
+    }
+
+    #loadingText {
+      font-size: 13px;
+      color: #d1d1d6;
+      font-variant-numeric: tabular-nums;
+    }
+
     .action-group {
       display: flex;
       gap: 12px;
@@ -378,6 +412,14 @@
     <input id="folderInput" type="file" webkitdirectory directory multiple>
   </div>
 
+  <div id="loading" role="status" aria-live="polite">
+    <div class="loading-panel">
+      <strong>メディアを準備しています</strong>
+      <progress id="loadingProgress" max="1" value="0"></progress>
+      <span id="loadingText">0 / 0</span>
+    </div>
+  </div>
+
   <div id="topbar" class="hidden">
     <div class="ctrl-group">
       <label class="ctrl-btn file-btn" for="fileInput">ファイル追加</label>
@@ -476,6 +518,9 @@
     const topbar = document.getElementById('topbar');
     const controls = document.getElementById('controls');
     const counter = document.getElementById('counter');
+    const loading = document.getElementById('loading');
+    const loadingProgress = document.getElementById('loadingProgress');
+    const loadingText = document.getElementById('loadingText');
 
     const fileInput = document.getElementById('fileInput');
     const folderInput = document.getElementById('folderInput');
@@ -634,6 +679,28 @@
       }
     }
 
+    async function prepareFile(file) {
+      const url = URL.createObjectURL(file);
+      const type = file.type.startsWith('video/') ? 'video' : 'image';
+      const isPortrait = type === 'image' ? await detectImageOrientation(url) : false;
+      return { url, type, name: file.name, modifiedAt: file.lastModified, isPortrait };
+    }
+
+    async function prepareFilesInBatches(files, onComplete) {
+      const prepared = new Array(files.length);
+      let nextIndex = 0;
+      const worker = async () => {
+        while (nextIndex < files.length) {
+          const index = nextIndex++;
+          prepared[index] = await prepareFile(files[index]);
+          onComplete(prepared[index], index);
+        }
+      };
+      const workerCount = Math.min(4, files.length);
+      await Promise.all(Array.from({ length: workerCount }, worker));
+      return prepared;
+    }
+
     async function handleFiles(fileList) {
       const files = Array.from(fileList || []).filter(f =>
         f.type.startsWith('image/') || f.type.startsWith('video/')
@@ -645,16 +712,21 @@
       );
 
       const wasEmpty = state.items.length === 0;
+      let completed = 0;
+      loadingProgress.max = files.length;
+      loadingProgress.value = 0;
+      loadingText.textContent = `0 / ${files.length}`;
+      loading.classList.add('open');
 
-      const added = await Promise.all(files.map(async (file) => {
-        const url = URL.createObjectURL(file);
-        const type = file.type.startsWith('video/') ? 'video' : 'image';
-        const isPortrait = type === 'image' ? await detectImageOrientation(url) : false;
-        return { url, type, name: file.name, modifiedAt: file.lastModified, isPortrait };
-      }));
+      const added = await prepareFilesInBatches(files, () => {
+        completed++;
+        loadingProgress.value = completed;
+        loadingText.textContent = `${completed} / ${files.length}`;
+      });
 
       state.items.push(...added);
       buildSlides();
+      loading.classList.remove('open');
 
       empty.classList.add('hidden');
       topbar.classList.remove('hidden');
