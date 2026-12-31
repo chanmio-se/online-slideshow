@@ -168,6 +168,30 @@ html, body {
   font-variant-numeric: tabular-nums;
 }
 
+.hero {
+  max-width: 420px;
+  text-align: center;
+}
+
+.hero h1 {
+  margin: 0 0 8px;
+  font-size: 28px;
+}
+
+.hero p {
+  margin: 0 0 12px;
+  color: #d1d1d6;
+}
+
+.hero ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: #a1a1a6;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
 .action-group {
   display: flex;
   gap: 12px;

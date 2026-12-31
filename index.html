@@ -14,13 +14,23 @@
 </head>
 <body>
 
-  <div id="version" aria-label="アプリバージョン">v1.0.9</div>
+  <div id="version" aria-label="アプリバージョン">v1.0.10</div>
   <div id="stage"></div>
 
   <div id="empty">
+    <header class="hero">
+      <h1>Online Slideshow</h1>
+      <p>写真・動画をブラウザだけで再生するスライドショー</p>
+      <ul>
+        <li>ファイルはアップロードされず、端末内だけで処理</li>
+        <li>トランジション・表示秒数・縦画像の複数配置を設定可能</li>
+        <li>動画の再生、シャッフル、ミュート、ループに対応</li>
+      </ul>
+    </header>
     <div class="action-group">
       <label class="file-btn primary" for="fileInput">ファイルを選択</label>
       <label class="file-btn" for="folderInput">フォルダを選択</label>
+      <button id="openSettingsTop" class="file-btn" type="button">設定</button>
     </div>
     <p class="notice">選択後、読み込みに時間がかかる場合があります。</p>
     <input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,video/*" multiple>

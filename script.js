@@ -460,6 +460,7 @@ nextBtn.addEventListener('click', nextSlide);
 playPauseBtn.addEventListener('click', togglePlay);
 
 openSettingsBtn.addEventListener('click', openSettings);
+document.getElementById('openSettingsTop').addEventListener('click', openSettings);
 closeSettingsBtn.addEventListener('click', closeSettings);
 backdrop.addEventListener('click', closeSettings);
 
