@@ -1,5 +1,7 @@
 # Online Slideshow
 
+🌐 **[Online Slideshowを開く](https://chanmio-se.github.io/online-slideshow/)**
+
 ローカルにある写真や動画を、ブラウザ上でスライドショー表示できるWebアプリです。インストールやビルドは不要で、[index.html](./index.html)をブラウザで開くだけですぐに利用できます。
 
 ## 特徴
