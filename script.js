@@ -166,20 +166,9 @@ function buildSlides() {
 
 const yieldToBrowser = () => new Promise(resolve => setTimeout(resolve, 0));
 
-async function prepareFile(file, detectOrientation) {
-  const url = URL.createObjectURL(file);
-  const type = file.type.startsWith('video/') ? 'video' : 'image';
-  const isPortrait = type === 'image' && detectOrientation
-    ? await detectImageOrientation(url)
-    : false;
-  return {
-    url,
-    type,
-    name: file.name,
-    modifiedAt: file.lastModified,
-    isPortrait,
-    orientationReady: type === 'video' || detectOrientation
-  };
+function getItemUrl(item) {
+  if (!item.url) item.url = URL.createObjectURL(item.file);
+  return item.url;
 }
 
 async function prepareMissingImageOrientations() {
@@ -188,56 +177,52 @@ async function prepareMissingImageOrientations() {
   const worker = async () => {
     while (nextIndex < pending.length) {
       const item = pending[nextIndex++];
-      item.isPortrait = await detectImageOrientation(item.url);
+      item.isPortrait = await detectImageOrientation(getItemUrl(item));
       item.orientationReady = true;
+      await yieldToBrowser();
     }
   };
-  await Promise.all(Array.from({ length: Math.min(2, pending.length) }, worker));
-}
-
-async function prepareFilesInBatches(files, onComplete) {
-  const prepared = new Array(files.length);
-  const detectOrientation = state.portraitCount > 1;
-  let nextIndex = 0;
-  const worker = async () => {
-    let processed = 0;
-    while (nextIndex < files.length) {
-      const index = nextIndex++;
-      prepared[index] = await prepareFile(files[index], detectOrientation);
-      onComplete(prepared[index], index);
-      processed++;
-      if (processed % 16 === 0) await yieldToBrowser();
-    }
-  };
-  const workerCount = Math.min(detectOrientation ? 2 : 1, files.length);
-  await Promise.all(Array.from({ length: workerCount }, worker));
-  return prepared;
+  await Promise.all(Array.from({ length: Math.min(1, pending.length) }, worker));
 }
 
 async function handleFiles(fileList) {
-  const files = Array.from(fileList || []).filter(f =>
-    f.type.startsWith('image/') || f.type.startsWith('video/')
-  );
-  if (files.length === 0) return;
-
-  files.sort((a, b) =>
-    a.lastModified - b.lastModified || a.name.localeCompare(b.name, 'ja')
-  );
+  const fileCount = fileList?.length || 0;
+  if (fileCount === 0) return;
 
   const wasEmpty = state.items.length === 0;
-  let completed = 0;
-  loadingProgress.max = files.length;
+  const added = [];
+  loadingProgress.max = fileCount;
   loadingProgress.value = 0;
-  loadingText.textContent = `0 / ${files.length}`;
+  loadingText.textContent = `0 / ${fileCount}`;
   loading.classList.add('open');
 
-  const added = await prepareFilesInBatches(files, () => {
-    completed++;
-    loadingProgress.value = completed;
-    loadingText.textContent = `${completed} / ${files.length}`;
-  });
+  for (let index = 0; index < fileCount; index++) {
+    const file = fileList[index];
+    const type = file.type.startsWith('video/') ? 'video' : 'image';
+    if (file.type.startsWith('image/') || file.type.startsWith('video/')) {
+      added.push({
+        file,
+        url: null,
+        type,
+        name: file.name,
+        modifiedAt: file.lastModified,
+        isPortrait: false,
+        orientationReady: type === 'video'
+      });
+    }
+    if (index % 25 === 24 || index === fileCount - 1) {
+      loadingProgress.value = index + 1;
+      loadingText.textContent = `${index + 1} / ${fileCount}`;
+    }
+    if (index % 100 === 99) await yieldToBrowser();
+  }
 
-  state.items.push(...added);
+  if (added.length === 0) {
+    loading.classList.remove('open');
+    return;
+  }
+
+  state.items = state.items.concat(added);
   buildSlides();
   loading.classList.remove('open');
 
@@ -252,6 +237,14 @@ async function handleFiles(fileList) {
     renderSlide(state.index, true);
   } else {
     updateCounter();
+  }
+
+  if (state.portraitCount > 1) {
+    setTimeout(async () => {
+      await prepareMissingImageOrientations();
+      buildSlides();
+      renderSlide(state.index, true);
+    }, 1000);
   }
 }
 
@@ -291,7 +284,7 @@ function renderSlide(idx, immediate = false) {
       hasVideo = true;
       const v = document.createElement('video');
       v.className = 'media-item';
-      v.src = item.url;
+      v.src = getItemUrl(item);
       v.playsInline = true;
       v.setAttribute('playsinline', '');
       v.setAttribute('webkit-playsinline', '');
@@ -303,7 +296,7 @@ function renderSlide(idx, immediate = false) {
     } else {
       const img = document.createElement('img');
       img.className = 'media-item';
-      img.src = item.url;
+      img.src = getItemUrl(item);
       img.alt = '';
       slideEl.appendChild(img);
     }
@@ -378,7 +371,9 @@ function toggleUI() {
 
 function clearAll() {
   clearTimer();
-  state.items.forEach(item => URL.revokeObjectURL(item.url));
+  state.items.forEach(item => {
+    if (item.url) URL.revokeObjectURL(item.url);
+  });
   state.items = [];
   state.slides = [];
   state.index = 0;
@@ -404,9 +399,9 @@ function queueSelectedFiles(input) {
 
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
-      const files = Array.from(fileList || []);
-      input.value = '';
-      handleFiles(files);
+      handleFiles(fileList).finally(() => {
+        input.value = '';
+      });
     });
   });
 }
@@ -494,7 +489,9 @@ videoLoopCheck.addEventListener('change', () => {
 clearBtn.addEventListener('click', clearAll);
 
 window.addEventListener('beforeunload', () => {
-  state.items.forEach(item => URL.revokeObjectURL(item.url));
+  state.items.forEach(item => {
+    if (item.url) URL.revokeObjectURL(item.url);
+  });
 });
 
 loadSettings();
