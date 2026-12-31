@@ -54,7 +54,7 @@ const state = {
 
 function loadSettings() {
   try {
-    const saved = JSON.parse(sessionStorage.getItem(SETTINGS_STORAGE_KEY) || '{}');
+    const saved = JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) || '{}');
     if (['contain', 'cover'].includes(saved.fitMode)) state.fitMode = saved.fitMode;
     if (Number.isFinite(saved.margin) && saved.margin >= 0 && saved.margin <= 60) state.margin = saved.margin;
     if (Number.isFinite(saved.duration) && saved.duration >= 1 && saved.duration <= 30) state.duration = saved.duration;
@@ -65,16 +65,16 @@ function loadSettings() {
     if (typeof saved.videoLoop === 'boolean') state.videoLoop = saved.videoLoop;
   } catch {
     try {
-      sessionStorage.removeItem(SETTINGS_STORAGE_KEY);
+      localStorage.removeItem(SETTINGS_STORAGE_KEY);
     } catch {
-      // Continue with defaults when session storage is unavailable.
+      // Continue with defaults when local storage is unavailable.
     }
   }
 }
 
 function saveSettings() {
   try {
-    sessionStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({
+    localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({
       fitMode: state.fitMode,
       margin: state.margin,
       duration: state.duration,
