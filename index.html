@@ -501,7 +501,7 @@
     const TRANSITIONS = ['fade', 'slide', 'zoom', 'flip', 'blur'];
 
     const state = {
-      items: [],      // { url, type: 'image'|'video', name, isPortrait }
+      items: [],      // { url, type: 'image'|'video', name, modifiedAt, isPortrait }
       slides: [],     // array of arrays of items
       index: 0,
       playing: true,
@@ -534,7 +534,9 @@
     }
 
     function buildSlides() {
-      let list = [...state.items];
+      let list = [...state.items].sort((a, b) =>
+        a.modifiedAt - b.modifiedAt || a.name.localeCompare(b.name, 'ja')
+      );
       if (state.shuffle) {
         for (let i = list.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
@@ -579,7 +581,9 @@
       );
       if (files.length === 0) return;
 
-      files.sort((a, b) => a.name.localeCompare(b.name, 'ja'));
+      files.sort((a, b) =>
+        a.lastModified - b.lastModified || a.name.localeCompare(b.name, 'ja')
+      );
 
       const wasEmpty = state.items.length === 0;
 
@@ -587,7 +591,7 @@
         const url = URL.createObjectURL(file);
         const type = file.type.startsWith('video/') ? 'video' : 'image';
         const isPortrait = type === 'image' ? await detectImageOrientation(url) : false;
-        return { url, type, name: file.name, isPortrait };
+        return { url, type, name: file.name, modifiedAt: file.lastModified, isPortrait };
       }));
 
       state.items.push(...added);
