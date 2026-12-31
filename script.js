@@ -407,7 +407,15 @@ function queueSelectedFiles(input) {
 let pickerWaiting = false;
 let pickerTimer = null;
 
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let iCloudNoticeShown = false;
+
 function showPickerWaiting() {
+  if (isIOS && !iCloudNoticeShown) {
+    iCloudNoticeShown = true;
+    alert('iCloud上の写真・動画を選ぶと、ダウンロードに時間がかかる場合があります。選択後、しばらくお待ちください。');
+  }
   pickerWaiting = true;
   clearTimeout(pickerTimer);
   loadingProgress.removeAttribute('value');
