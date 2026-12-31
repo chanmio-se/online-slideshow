@@ -401,9 +401,43 @@ input[type="range"] {
 }
 
 .checkbox-row input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
-  accent-color: #f2f2f2;
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  position: relative;
+  width: 51px;
+  height: 31px;
+  margin: 0;
+  border-radius: 999px;
+  background: #39393d;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.checkbox-row input[type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+  transition: transform 0.2s ease;
+}
+
+.checkbox-row input[type="checkbox"]:checked {
+  background: #34c759;
+}
+
+.checkbox-row input[type="checkbox"]:checked::after {
+  transform: translateX(20px);
+}
+
+.checkbox-row input[type="checkbox"]:focus-visible {
+  outline: 2px solid #f2f2f2;
+  outline-offset: 2px;
 }
 
 .divider {
