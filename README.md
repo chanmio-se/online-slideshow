@@ -41,6 +41,17 @@
 - モダンブラウザ（Chrome、Edge、Safari、Firefoxなど）
 - フォルダ選択はブラウザによって対応状況が異なります
 
+## GitHub Pagesで公開する
+
+リポジトリにはGitHub Actionsによるデプロイ設定を含めています。
+
+1. このプロジェクトをGitHubリポジトリへプッシュします。
+2. GitHubでリポジトリの「Settings」→「Pages」を開きます。
+3. 「Build and deployment」の「Source」で「GitHub Actions」を選択します。
+4. `main` または `master` ブランチへプッシュすると、自動で公開されます。
+
+公開URLは `https://<GitHubユーザー名>.github.io/<リポジトリ名>/` です。手動で再デプロイする場合は、「Actions」→「Deploy to GitHub Pages」→「Run workflow」を実行します。
+
 ## プライバシー
 
 選択した写真・動画はブラウザ内のローカルURLとしてのみ扱われ、サーバーへアップロードされません。ページを閉じるか、リストをクリアすると参照は解放されます。
