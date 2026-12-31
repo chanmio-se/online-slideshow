@@ -164,24 +164,52 @@ function buildSlides() {
   }
 }
 
-async function prepareFile(file) {
+const yieldToBrowser = () => new Promise(resolve => setTimeout(resolve, 0));
+
+async function prepareFile(file, detectOrientation) {
   const url = URL.createObjectURL(file);
   const type = file.type.startsWith('video/') ? 'video' : 'image';
-  const isPortrait = type === 'image' ? await detectImageOrientation(url) : false;
-  return { url, type, name: file.name, modifiedAt: file.lastModified, isPortrait };
+  const isPortrait = type === 'image' && detectOrientation
+    ? await detectImageOrientation(url)
+    : false;
+  return {
+    url,
+    type,
+    name: file.name,
+    modifiedAt: file.lastModified,
+    isPortrait,
+    orientationReady: type === 'video' || detectOrientation
+  };
+}
+
+async function prepareMissingImageOrientations() {
+  const pending = state.items.filter(item => item.type === 'image' && !item.orientationReady);
+  let nextIndex = 0;
+  const worker = async () => {
+    while (nextIndex < pending.length) {
+      const item = pending[nextIndex++];
+      item.isPortrait = await detectImageOrientation(item.url);
+      item.orientationReady = true;
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(2, pending.length) }, worker));
 }
 
 async function prepareFilesInBatches(files, onComplete) {
   const prepared = new Array(files.length);
+  const detectOrientation = state.portraitCount > 1;
   let nextIndex = 0;
   const worker = async () => {
+    let processed = 0;
     while (nextIndex < files.length) {
       const index = nextIndex++;
-      prepared[index] = await prepareFile(files[index]);
+      prepared[index] = await prepareFile(files[index], detectOrientation);
       onComplete(prepared[index], index);
+      processed++;
+      if (processed % 16 === 0) await yieldToBrowser();
     }
   };
-  const workerCount = Math.min(4, files.length);
+  const workerCount = Math.min(detectOrientation ? 2 : 1, files.length);
   await Promise.all(Array.from({ length: workerCount }, worker));
   return prepared;
 }
@@ -372,11 +400,15 @@ function closeSettings() {
 }
 
 function queueSelectedFiles(input) {
-  const files = Array.from(input.files || []);
-  input.value = '';
+  const fileList = input.files;
 
-  // Let the native picker close and the page paint before processing files.
-  setTimeout(() => handleFiles(files), 0);
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      const files = Array.from(fileList || []);
+      input.value = '';
+      handleFiles(files);
+    });
+  });
 }
 
 // Event listeners
@@ -419,13 +451,14 @@ durationRange.addEventListener('input', () => {
   saveSettings();
 });
 
-portraitGroup.addEventListener('click', (e) => {
+portraitGroup.addEventListener('click', async (e) => {
   const btn = e.target.closest('button');
   if (!btn) return;
   state.portraitCount = Number(btn.dataset.value);
   portraitGroup.querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn));
   saveSettings();
   if (state.items.length > 0) {
+    if (state.portraitCount > 1) await prepareMissingImageOrientations();
     buildSlides();
     renderSlide(state.index, true);
   }
