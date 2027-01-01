@@ -27,6 +27,10 @@ html, body {
   pointer-events: none;
 }
 
+html, body {
+  touch-action: manipulation;
+}
+
 /* Stage */
 #stage {
   position: fixed;
@@ -34,6 +38,9 @@ html, body {
   background: #000;
   overflow: hidden;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .slide {
