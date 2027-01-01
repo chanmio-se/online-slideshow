@@ -489,7 +489,32 @@ folderInput.addEventListener('change', (e) => {
   queueSelectedFiles(e.currentTarget);
 });
 
-stage.addEventListener('click', toggleUI);
+let swipeStart = null;
+let swiped = false;
+stage.addEventListener('touchstart', (e) => {
+  const t = e.touches[0];
+  swipeStart = e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null;
+  swiped = false;
+}, { passive: true });
+stage.addEventListener('touchend', (e) => {
+  if (!swipeStart) return;
+  const t = e.changedTouches[0];
+  const dx = t.clientX - swipeStart.x;
+  const dy = t.clientY - swipeStart.y;
+  swipeStart = null;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+    swiped = true;
+    if (dx < 0) nextSlide(); else prevSlide();
+  }
+}, { passive: true });
+stage.addEventListener('click', (e) => {
+  if (swiped) { swiped = false; return; }
+  if (state.items.length === 0) return;
+  const ratio = e.clientX / window.innerWidth;
+  if (ratio < 0.3) prevSlide();
+  else if (ratio > 0.7) nextSlide();
+  else toggleUI();
+});
 prevBtn.addEventListener('click', prevSlide);
 nextBtn.addEventListener('click', nextSlide);
 playPauseBtn.addEventListener('click', togglePlay);
