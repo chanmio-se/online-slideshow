@@ -450,9 +450,7 @@ function renderSlide(idx, immediate = false, dir = 1) {
 
   const imageJobs = [];
 
-  // 複数配置は隣同士で逆向きに動かす（上下／下上、上下上／下上下をランダムに）
-  const driftStart = Math.random() < 0.5 ? 0 : 1;
-  group.forEach((item, i) => {
+  group.forEach((item) => {
     if (item.type === 'video') {
       hasVideo = true;
       const v = document.createElement('video');
@@ -477,8 +475,9 @@ function renderSlide(idx, immediate = false, dir = 1) {
           img.classList.add(Math.random() < 0.5 ? 'kb-in' : 'kb-out');
           img.style.setProperty('--kb-origin', `${20 + Math.random() * 60}% ${20 + Math.random() * 60}%`);
         } else {
-          // 複数配置は、拡大しつつ枠内で上下にゆっくり動かす
-          img.classList.add((i + driftStart) % 2 === 0 ? 'kb-up' : 'kb-down');
+          // 複数配置は各画像を枠内でランダムに拡大・縮小
+          img.classList.add(Math.random() < 0.5 ? 'kb-in' : 'kb-out');
+          img.style.setProperty('--kb-origin', `${20 + Math.random() * 60}% ${20 + Math.random() * 60}%`);
           const frame = document.createElement('div');
           frame.className = 'kb-frame';
           frame.appendChild(img);
@@ -504,13 +503,12 @@ function renderSlide(idx, immediate = false, dir = 1) {
 // 「全体を表示」では、拡大が写真の表示領域（余白を除く）からはみ出さないよう
 // スライド自体を写真の描画範囲でクリップする
 function clipMotion(slideEl) {
-  slideEl.querySelectorAll('.kb-in, .kb-out, .kb-up, .kb-down').forEach((el) => {
+  slideEl.querySelectorAll('.kb-in, .kb-out').forEach((el) => {
     const target = el.parentElement.classList.contains('kb-frame') ? el.parentElement : slideEl;
     const nw = el.naturalWidth || el.width;
     const nh = el.naturalHeight || el.height;
     if (state.fitMode !== 'contain' || !nw || !nh) {
       target.style.clipPath = '';
-      el.style.setProperty('--kb-ty', `${el.offsetHeight * 0.05}px`);
       return;
     }
     const bw = el.offsetWidth;
@@ -523,8 +521,6 @@ function clipMotion(slideEl) {
     const right = target.clientWidth - left - rw;
     const bottom = target.clientHeight - top - rh;
     target.style.clipPath = `inset(${top}px ${right}px ${bottom}px ${left}px)`;
-    // 上下移動量は、拡大(1.1倍)で増える余白の範囲内に収める
-    el.style.setProperty('--kb-ty', `${rh * 0.05}px`);
   });
 }
 
