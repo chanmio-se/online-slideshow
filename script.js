@@ -32,6 +32,7 @@ const videoMuteCheck = document.getElementById('videoMuteCheck');
 const loopCheck = document.getElementById('loopCheck');
 const motionCheck = document.getElementById('motionCheck');
 const clearBtn = document.getElementById('clearBtn');
+const reloadBtn = document.getElementById('reloadBtn');
 
 const TRANSITIONS = ['fade', 'slide', 'zoom', 'flip', 'blur'];
 const langSelect = document.getElementById('langSelect');
@@ -812,6 +813,9 @@ langSelect.addEventListener('change', () => {
 });
 
 clearBtn.addEventListener('click', clearAll);
+reloadBtn.addEventListener('click', () => {
+  if (state.items.length === 0 || confirm(t('reloadConfirm'))) location.reload();
+});
 
 window.addEventListener('beforeunload', () => {
   state.items.forEach(item => {
