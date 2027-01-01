@@ -420,7 +420,8 @@ async function prepareImage(item, img) {
   const cached = canDownscale ? await getScaledCanvas(item) : null;
   if (cached) {
     const canvas = document.createElement('canvas');
-    canvas.className = 'media-item';
+    canvas.className = img.className || 'media-item';
+    canvas.style.cssText = img.style.cssText;
     canvas.width = cached.width;
     canvas.height = cached.height;
     canvas.getContext('2d').drawImage(cached, 0, 0);
