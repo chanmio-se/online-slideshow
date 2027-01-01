@@ -71,3 +71,13 @@ Safariで公開ページを開き、共有ボタンから「ホーム画面に�
 選択した写真・動画はブラウザ内のローカルURLとしてのみ扱われ、サーバーへアップロードされません。ページを閉じるか、リストをクリアすると参照は解放されます。
 
 アクセス解析として、クッキーを使わないCloudflare Web Analyticsでページ閲覧の集計のみ行っています。写真・動画の内容やファイル名は送信されません。
+
+## 開発・テスト
+
+E2Eテスト（Playwright）を `e2e/` に置いています。`main` へのpushとPull Requestで `.github/workflows/ci.yml` により自動実行されます。
+
+```sh
+npm ci
+npx playwright install chromium
+npm run test:e2e
+```
