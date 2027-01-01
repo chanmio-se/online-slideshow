@@ -731,6 +731,9 @@ function onPickerReturn() {
 
 document.querySelectorAll('label[for="fileInput"], label[for="folderInput"]')
   .forEach(label => label.addEventListener('click', showPickerWaiting));
+// キャンセル時に focus が来ない環境向け：cancel イベントと、オーバーレイのタップで閉じる
+[fileInput, folderInput].forEach(input => input.addEventListener('cancel', hidePickerWaiting));
+loading.addEventListener('click', hidePickerWaiting);
 window.addEventListener('focus', onPickerReturn);
 window.addEventListener('pageshow', onPickerReturn);
 document.addEventListener('visibilitychange', () => {
