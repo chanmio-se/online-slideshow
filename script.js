@@ -26,7 +26,7 @@ const portraitGroup = document.getElementById('portraitGroup');
 const transitionSelect = document.getElementById('transitionSelect');
 const shuffleCheck = document.getElementById('shuffleCheck');
 const videoMuteCheck = document.getElementById('videoMuteCheck');
-const videoLoopCheck = document.getElementById('videoLoopCheck');
+const loopCheck = document.getElementById('loopCheck');
 const clearBtn = document.getElementById('clearBtn');
 
 const TRANSITIONS = ['fade', 'slide', 'zoom', 'flip', 'blur'];
@@ -46,7 +46,7 @@ const state = {
   transition: 'random',
   shuffle: false,
   videoMute: false,
-  videoLoop: false
+  loop: true
 };
 
 function loadSettings() {
@@ -58,7 +58,7 @@ function loadSettings() {
     if (['random', ...TRANSITIONS].includes(saved.transition)) state.transition = saved.transition;
     if (typeof saved.shuffle === 'boolean') state.shuffle = saved.shuffle;
     if (typeof saved.videoMute === 'boolean') state.videoMute = saved.videoMute;
-    if (typeof saved.videoLoop === 'boolean') state.videoLoop = saved.videoLoop;
+    if (typeof saved.loop === 'boolean') state.loop = saved.loop;
   } catch {
     try {
       localStorage.removeItem(SETTINGS_STORAGE_KEY);
@@ -77,7 +77,7 @@ function saveSettings() {
       transition: state.transition,
       shuffle: state.shuffle,
       videoMute: state.videoMute,
-      videoLoop: state.videoLoop
+      loop: state.loop
     }));
   } catch {
     // Settings remain available for the current page even if storage is unavailable.
@@ -96,7 +96,7 @@ function syncSettingsUI() {
   transitionSelect.value = state.transition;
   shuffleCheck.checked = state.shuffle;
   videoMuteCheck.checked = state.videoMute;
-  videoLoopCheck.checked = state.videoLoop;
+  loopCheck.checked = state.loop;
 }
 
 function applyVisualVars() {
@@ -336,7 +336,6 @@ function renderSlide(idx, immediate = false, dir = 1) {
       v.setAttribute('playsinline', '');
       v.setAttribute('webkit-playsinline', '');
       v.muted = state.videoMute;
-      v.loop = state.videoLoop;
       v.autoplay = true;
       v.preload = 'auto';
       primaryVideo = v;
@@ -386,24 +385,33 @@ function showSlide(slideEl, idx, immediate, dir, hasVideo, primaryVideo) {
 
   if (hasVideo && primaryVideo) {
     primaryVideo.play().catch(() => {});
-    if (!state.videoLoop) {
-      primaryVideo.onended = () => {
-        if (state.playing) nextSlide();
-      };
-    }
+    primaryVideo.onended = () => {
+      if (state.playing) nextSlide(true);
+    };
   } else if (state.playing) {
-    state.timer = setTimeout(nextSlide, state.duration * 1000);
+    state.timer = setTimeout(() => nextSlide(true), state.duration * 1000);
   }
 }
 
-function nextSlide() {
+function stopAtEnd() {
+  state.playing = false;
+  playPauseBtn.textContent = '再生';
+  clearTimer();
+}
+
+function nextSlide(auto = false) {
   if (state.slides.length === 0) return;
+  if (!state.loop && state.index === state.slides.length - 1) {
+    if (auto === true) stopAtEnd();
+    return;
+  }
   state.index = (state.index + 1) % state.slides.length;
   renderSlide(state.index);
 }
 
 function prevSlide() {
   if (state.slides.length === 0) return;
+  if (!state.loop && state.index === 0) return;
   state.index = (state.index - 1 + state.slides.length) % state.slides.length;
   renderSlide(state.index, false, -1);
 }
@@ -412,12 +420,19 @@ function togglePlay() {
   state.playing = !state.playing;
   playPauseBtn.textContent = state.playing ? '一時停止' : '再生';
 
+  // ループ無効で最後まで再生済みの場合は最初から再開する
+  if (state.playing && !state.loop && state.index === state.slides.length - 1 && state.slides.length > 1) {
+    state.index = 0;
+    renderSlide(0, false, 1);
+    return;
+  }
+
   const currentVideo = stage.querySelector('.slide.active video');
   if (state.playing) {
     if (currentVideo) {
       currentVideo.play().catch(() => {});
     } else {
-      state.timer = setTimeout(nextSlide, state.duration * 1000);
+      state.timer = setTimeout(() => nextSlide(true), state.duration * 1000);
     }
   } else {
     clearTimer();
@@ -556,7 +571,7 @@ stage.addEventListener('click', (e) => {
   else toggleUI();
 });
 prevBtn.addEventListener('click', prevSlide);
-nextBtn.addEventListener('click', nextSlide);
+nextBtn.addEventListener('click', () => nextSlide());
 playPauseBtn.addEventListener('click', togglePlay);
 
 openSettingsBtn.addEventListener('click', openSettings);
@@ -613,9 +628,8 @@ videoMuteCheck.addEventListener('change', () => {
   saveSettings();
 });
 
-videoLoopCheck.addEventListener('change', () => {
-  state.videoLoop = videoLoopCheck.checked;
-  stage.querySelectorAll('video').forEach(v => { v.loop = state.videoLoop; });
+loopCheck.addEventListener('change', () => {
+  state.loop = loopCheck.checked;
   saveSettings();
 });
 
