@@ -703,6 +703,12 @@ durationRange.addEventListener('input', () => {
   state.duration = Number(durationRange.value);
   durationVal.textContent = t('seconds', { n: state.duration });
   saveSettings();
+  // 表示中の写真のタイマーも新しい秒数で張り直す
+  const current = stage.querySelector('.slide.active');
+  if (state.playing && !state.ended && current && !current.querySelector('video')) {
+    clearTimer();
+    state.timer = setTimeout(nextSlide, state.duration * 1000);
+  }
 });
 
 portraitGroup.addEventListener('click', async (e) => {
