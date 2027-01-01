@@ -3,6 +3,9 @@ const empty = document.getElementById('empty');
 const topbar = document.getElementById('topbar');
 const controls = document.getElementById('controls');
 const counter = document.getElementById('counter');
+const seekbar = document.getElementById('seekbar');
+const seekCurrent = document.getElementById('seekCurrent');
+const seekFill = document.getElementById('seekFill');
 const loading = document.getElementById('loading');
 const loadingProgress = document.getElementById('loadingProgress');
 const loadingText = document.getElementById('loadingText');
@@ -269,6 +272,35 @@ async function handleFiles(fileList) {
   }
 }
 
+// 写真の経過時間（ms）。タイマーの張り直しに合わせてリセットする
+let photoElapsed = 0;
+let lastTick = 0;
+
+function updateSeekbar(now) {
+  requestAnimationFrame(updateSeekbar);
+  const n = state.slides.length;
+  const video = stage.querySelector('.slide.active video');
+  if (n > 0 && lastTick && state.playing && !state.ended && !video) {
+    photoElapsed += now - lastTick;
+  }
+  lastTick = now;
+  seekbar.classList.toggle('active', n > 0);
+  if (n === 0) return;
+
+  let frac = 0;
+  if (state.ended) {
+    frac = 1;
+  } else if (video) {
+    frac = video.duration > 0 ? video.currentTime / video.duration : 0;
+  } else {
+    frac = Math.min(1, photoElapsed / (state.duration * 1000));
+  }
+  const pos = state.ended ? n : state.index + Math.max(0, Math.min(1, frac));
+  seekFill.style.width = `${(pos / n) * 100}%`;
+  seekCurrent.style.left = `${(state.ended ? 1 : state.index / n) * 100}%`;
+  seekCurrent.style.width = state.ended ? '0' : `${100 / n}%`;
+}
+
 function clearTimer() {
   if (state.timer) {
     clearTimeout(state.timer);
@@ -396,6 +428,7 @@ let renderToken = 0;
 
 function renderSlide(idx, immediate = false, dir = 1) {
   clearTimer();
+  photoElapsed = 0;
   if (state.slides.length === 0) return;
   const token = ++renderToken;
   state.ended = false;
@@ -474,6 +507,7 @@ function showSlide(slideEl, idx, immediate, dir, hasVideo, primaryVideo) {
       if (state.playing) nextSlide();
     };
   } else if (state.playing) {
+    photoElapsed = 0;
     state.timer = setTimeout(nextSlide, state.duration * 1000);
   }
 }
@@ -541,7 +575,8 @@ function togglePlay() {
     if (currentVideo) {
       currentVideo.play().catch(() => {});
     } else {
-      state.timer = setTimeout(nextSlide, state.duration * 1000);
+      photoElapsed = 0;
+    state.timer = setTimeout(nextSlide, state.duration * 1000);
     }
   } else {
     clearTimer();
@@ -707,6 +742,7 @@ const onDurationChange = () => {
   const current = stage.querySelector('.slide.active');
   if (state.playing && !state.ended && current && !current.querySelector('video')) {
     clearTimer();
+    photoElapsed = 0;
     state.timer = setTimeout(nextSlide, state.duration * 1000);
   }
 };
@@ -770,3 +806,5 @@ loadSettings();
 setLang(state.lang || detectLang());
 syncSettingsUI();
 applyVisualVars();
+
+requestAnimationFrame(updateSeekbar);

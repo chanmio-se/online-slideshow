@@ -499,3 +499,34 @@ input[type="range"] {
 #backdrop.open {
   display: block;
 }
+
+/* Seek bar */
+#seekbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 6px;
+  z-index: 25;
+  background: rgba(255, 255, 255, 0.18);
+  pointer-events: none;
+  display: none;
+}
+
+#seekbar.active { display: block; }
+
+#seekCurrent {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(255, 255, 255, 0.4);
+  min-width: 2px;
+}
+
+#seekFill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: #fff;
+}

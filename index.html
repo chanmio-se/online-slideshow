@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" href="icons/slideshow-180.png">
   <link rel="icon" type="image/png" href="icons/slideshow-192.png">
   <title>Slideshow</title>
-  <link rel="stylesheet" href="styles.css?v=1.0.30">
+  <link rel="stylesheet" href="styles.css?v=1.0.31">
 </head>
 <body>
 
@@ -60,6 +60,11 @@
       <button id="nextBtn" class="ctrl-btn" type="button" data-i18n="next">次へ</button>
     </div>
     <span id="counter">0 / 0</span>
+  </div>
+
+  <div id="seekbar" aria-hidden="true">
+    <div id="seekCurrent"></div>
+    <div id="seekFill"></div>
   </div>
 
   <div id="backdrop"></div>
@@ -136,11 +141,11 @@
 
     <button id="clearBtn" type="button" data-i18n="clear">リストをクリア</button>
 
-    <div id="version" data-i18n-aria="appVersion" aria-label="アプリバージョン">v1.0.30</div>
+    <div id="version" data-i18n-aria="appVersion" aria-label="アプリバージョン">v1.0.31</div>
   </aside>
 
-  <script src="i18n.js?v=1.0.30" defer></script>
-  <script src="script.js?v=1.0.30" defer></script>
+  <script src="i18n.js?v=1.0.31" defer></script>
+  <script src="script.js?v=1.0.31" defer></script>
   <!-- Cloudflare Web Analytics -->
   <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "183d7bd20db541fcbb14a5aeeffed5e5"}'></script>
   <!-- End Cloudflare Web Analytics -->
