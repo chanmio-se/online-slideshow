@@ -260,6 +260,35 @@ function pickTransition() {
   return state.transition;
 }
 
+// 次の数スライド内の動画を先読みして、表示時の再生開始を早める
+const preloadedVideos = new Map();
+function preloadUpcomingVideos(idx) {
+  const keep = new Set();
+  const n = state.slides.length;
+  for (let i = 1; i <= 3 && i < n; i++) {
+    state.slides[(idx + i) % n].forEach((item) => {
+      if (item.type !== 'video') return;
+      const url = getItemUrl(item);
+      keep.add(url);
+      if (preloadedVideos.has(url)) return;
+      const pv = document.createElement('video');
+      pv.preload = 'auto';
+      pv.muted = true;
+      pv.playsInline = true;
+      pv.src = url;
+      pv.load();
+      preloadedVideos.set(url, pv);
+    });
+  }
+  for (const [url, pv] of preloadedVideos) {
+    if (!keep.has(url)) {
+      pv.removeAttribute('src');
+      pv.load();
+      preloadedVideos.delete(url);
+    }
+  }
+}
+
 function renderSlide(idx, immediate = false) {
   clearTimer();
   if (state.slides.length === 0) return;
@@ -283,6 +312,7 @@ function renderSlide(idx, immediate = false) {
       v.muted = state.videoMute;
       v.loop = state.videoLoop;
       v.autoplay = true;
+      v.preload = 'auto';
       primaryVideo = v;
       slideEl.appendChild(v);
     } else {
@@ -312,6 +342,7 @@ function renderSlide(idx, immediate = false) {
   }
 
   updateCounter();
+  preloadUpcomingVideos(idx);
 
   if (hasVideo && primaryVideo) {
     primaryVideo.play().catch(() => {});
