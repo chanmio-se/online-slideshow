@@ -450,7 +450,9 @@ function renderSlide(idx, immediate = false, dir = 1) {
 
   const imageJobs = [];
 
-  group.forEach((item) => {
+  // 複数配置は隣同士で逆向きに動かす（上下／下上、上下上／下上下をランダムに）
+  const driftStart = Math.random() < 0.5 ? 0 : 1;
+  group.forEach((item, i) => {
     if (item.type === 'video') {
       hasVideo = true;
       const v = document.createElement('video');
@@ -468,11 +470,22 @@ function renderSlide(idx, immediate = false, dir = 1) {
       const img = document.createElement('img');
       img.className = 'media-item';
       img.alt = '';
-      if (state.motion && group.length === 1) {
-        // 等倍(1.0)未満にならないよう、拡大→等倍 / 等倍→拡大 のどちらかにする
-        img.classList.add(Math.random() < 0.5 ? 'kb-in' : 'kb-out');
-        img.style.setProperty('--kb-origin', `${20 + Math.random() * 60}% ${20 + Math.random() * 60}%`);
+      if (state.motion) {
         img.style.setProperty('--kb-dur', `${state.duration + 1}s`);
+        if (group.length === 1) {
+          // 等倍(1.0)未満にならないよう、拡大→等倍 / 等倍→拡大 のどちらかにする
+          img.classList.add(Math.random() < 0.5 ? 'kb-in' : 'kb-out');
+          img.style.setProperty('--kb-origin', `${20 + Math.random() * 60}% ${20 + Math.random() * 60}%`);
+        } else {
+          // 複数配置は、拡大しつつ枠内で上下にゆっくり動かす
+          img.classList.add((i + driftStart) % 2 === 0 ? 'kb-up' : 'kb-down');
+          const frame = document.createElement('div');
+          frame.className = 'kb-frame';
+          frame.appendChild(img);
+          slideEl.appendChild(frame);
+          imageJobs.push(prepareImage(item, img));
+          return;
+        }
       }
       slideEl.appendChild(img);
       imageJobs.push(prepareImage(item, img));
@@ -488,11 +501,44 @@ function renderSlide(idx, immediate = false, dir = 1) {
   });
 }
 
+// 「全体を表示」では、拡大が写真の表示領域（余白を除く）からはみ出さないよう
+// スライド自体を写真の描画範囲でクリップする
+function clipMotion(slideEl) {
+  slideEl.querySelectorAll('.kb-in, .kb-out, .kb-up, .kb-down').forEach((el) => {
+    const target = el.parentElement.classList.contains('kb-frame') ? el.parentElement : slideEl;
+    const nw = el.naturalWidth || el.width;
+    const nh = el.naturalHeight || el.height;
+    if (state.fitMode !== 'contain' || !nw || !nh) {
+      target.style.clipPath = '';
+      el.style.setProperty('--kb-ty', `${el.offsetHeight * 0.05}px`);
+      return;
+    }
+    const bw = el.offsetWidth;
+    const bh = el.offsetHeight;
+    const scale = Math.min(bw / nw, bh / nh);
+    const rw = nw * scale;
+    const rh = nh * scale;
+    const left = el.offsetLeft + (bw - rw) / 2;
+    const top = el.offsetTop + (bh - rh) / 2;
+    const right = target.clientWidth - left - rw;
+    const bottom = target.clientHeight - top - rh;
+    target.style.clipPath = `inset(${top}px ${right}px ${bottom}px ${left}px)`;
+    // 上下移動量は、拡大(1.1倍)で増える余白の範囲内に収める
+    el.style.setProperty('--kb-ty', `${rh * 0.05}px`);
+  });
+}
+
+window.addEventListener('resize', () => {
+  const active = stage.querySelector('.slide.active');
+  if (active) clipMotion(active);
+});
+
 function showSlide(slideEl, idx, immediate, dir, hasVideo, primaryVideo) {
   const oldSlides = Array.from(stage.querySelectorAll('.slide'));
   const tr = immediate ? 'fade' : pickTransition();
 
   stage.appendChild(slideEl);
+  clipMotion(slideEl);
 
   if (immediate || oldSlides.length === 0) {
     slideEl.classList.add('active');
@@ -745,6 +791,8 @@ fitModeGroup.addEventListener('click', (e) => {
   state.fitMode = btn.dataset.value;
   fitModeGroup.querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn));
   applyVisualVars();
+  const active = stage.querySelector('.slide.active');
+  if (active) clipMotion(active);
   saveSettings();
 });
 
