@@ -21,6 +21,7 @@ const settingsPanel = document.getElementById('settings');
 const backdrop = document.getElementById('backdrop');
 const openSettingsBtn = document.getElementById('openSettings');
 const closeSettingsBtn = document.getElementById('closeSettings');
+const fullscreenBtn = document.getElementById('fullscreenBtn');
 
 const fitModeGroup = document.getElementById('fitModeGroup');
 const durationRange = document.getElementById('durationRange');
@@ -111,6 +112,7 @@ function setLang(lang) {
   currentLang = lang;
   applyI18n();
   updatePlayLabel();
+  updateFullscreenButton();
   durationVal.textContent = t('seconds', { n: state.duration });
   langSelect.value = lang;
   const endEl = stage.querySelector('.end-slide');
@@ -689,6 +691,33 @@ function clearAll() {
   closeSettings();
 }
 
+function getFullscreenElement() {
+  return document.fullscreenElement || document.webkitFullscreenElement;
+}
+
+function updateFullscreenButton() {
+  const key = getFullscreenElement() ? 'exitFullscreen' : 'enterFullscreen';
+  fullscreenBtn.classList.toggle('active', Boolean(getFullscreenElement()));
+  fullscreenBtn.dataset.i18nAria = key;
+  fullscreenBtn.setAttribute('aria-label', t(key));
+  fullscreenBtn.title = t(key);
+}
+
+async function toggleFullscreen() {
+  const exit = document.exitFullscreen || document.webkitExitFullscreen;
+  const enter = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
+
+  try {
+    if (getFullscreenElement() && exit) {
+      await exit.call(document);
+    } else if (!getFullscreenElement() && enter) {
+      await enter.call(document.documentElement);
+    }
+  } catch {
+    // Browsers can reject fullscreen when the page is not in an allowed context.
+  }
+}
+
 function openSettings() {
   settingsPanel.classList.add('open');
   backdrop.classList.add('open');
@@ -805,6 +834,11 @@ nextBtn.addEventListener('click', nextSlide);
 playPauseBtn.addEventListener('click', togglePlay);
 
 openSettingsBtn.addEventListener('click', openSettings);
+fullscreenBtn.addEventListener('click', toggleFullscreen);
+document.addEventListener('fullscreenchange', updateFullscreenButton);
+document.addEventListener('webkitfullscreenchange', updateFullscreenButton);
+const fullscreenSupported = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
+fullscreenBtn.hidden = !fullscreenSupported;
 document.getElementById('openSettingsTop').addEventListener('click', openSettings);
 closeSettingsBtn.addEventListener('click', closeSettings);
 backdrop.addEventListener('click', closeSettings);

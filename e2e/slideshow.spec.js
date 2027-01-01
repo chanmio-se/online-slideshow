@@ -93,6 +93,19 @@ test('秒数スライダーで表示が更新され、その秒数で自動送�
   await expect(page.locator('#counter')).toHaveText('2 / 3', { timeout: 3000 });
 });
 
+test('全画面ボタンで全画面表示を切り替えられる', async ({ page }) => {
+  await page.evaluate(() => {
+    window.fullscreenRequests = 0;
+    document.documentElement.requestFullscreen = async () => {
+      window.fullscreenRequests += 1;
+    };
+  });
+  await load(page, 1);
+  await expect(page.locator('#fullscreenBtn')).toBeVisible();
+  await page.evaluate(() => document.getElementById('fullscreenBtn').click());
+  await expect.poll(() => page.evaluate(() => window.fullscreenRequests)).toBe(1);
+});
+
 test('バージョンが設定画面内に表示される', async ({ page }) => {
   await expect(page.locator('#settings #version')).toHaveText(/^v\d+\.\d+\.\d+$/);
 });
