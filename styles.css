@@ -76,6 +76,19 @@ html, body {
 }
 
 /* Multi-portrait layout */
+/* ランダムな拡大・縮小（scale は常に 1 以上） */
+.media-item.kb-in,
+.media-item.kb-out {
+  transform-origin: var(--kb-origin, 50% 50%);
+  animation: var(--kb-dur, 6s) linear both;
+}
+.media-item.kb-in { animation-name: kb-in; }
+.media-item.kb-out { animation-name: kb-out; }
+#stage.paused .media-item { animation-play-state: paused; }
+
+@keyframes kb-in { from { transform: scale(1); } to { transform: scale(1.12); } }
+@keyframes kb-out { from { transform: scale(1.12); } to { transform: scale(1); } }
+
 .slide.multi {
   flex-direction: row;
 }

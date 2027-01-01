@@ -30,6 +30,7 @@ const transitionSelect = document.getElementById('transitionSelect');
 const shuffleCheck = document.getElementById('shuffleCheck');
 const videoMuteCheck = document.getElementById('videoMuteCheck');
 const loopCheck = document.getElementById('loopCheck');
+const motionCheck = document.getElementById('motionCheck');
 const clearBtn = document.getElementById('clearBtn');
 
 const TRANSITIONS = ['fade', 'slide', 'zoom', 'flip', 'blur'];
@@ -52,6 +53,7 @@ const state = {
   shuffle: false,
   videoMute: false,
   loop: true,
+  motion: true,
   lang: null,
   ended: false
 };
@@ -67,6 +69,7 @@ function loadSettings() {
     if (typeof saved.videoMute === 'boolean') state.videoMute = saved.videoMute;
     if (LANGS.includes(saved.lang)) state.lang = saved.lang;
     if (typeof saved.loop === 'boolean') state.loop = saved.loop;
+    if (typeof saved.motion === 'boolean') state.motion = saved.motion;
   } catch {
     try {
       localStorage.removeItem(SETTINGS_STORAGE_KEY);
@@ -86,6 +89,7 @@ function saveSettings() {
       shuffle: state.shuffle,
       videoMute: state.videoMute,
       loop: state.loop,
+      motion: state.motion,
       lang: state.lang
     }));
   } catch {
@@ -95,6 +99,7 @@ function saveSettings() {
 
 function updatePlayLabel() {
   playPauseBtn.textContent = state.playing ? t('pause') : t('play');
+  stage.classList.toggle('paused', !state.playing);
 }
 
 function updateCounter_i18n() {
@@ -128,6 +133,7 @@ function syncSettingsUI() {
   shuffleCheck.checked = state.shuffle;
   videoMuteCheck.checked = state.videoMute;
   loopCheck.checked = state.loop;
+  motionCheck.checked = state.motion;
   langSelect.value = currentLang;
 }
 
@@ -460,6 +466,12 @@ function renderSlide(idx, immediate = false, dir = 1) {
       const img = document.createElement('img');
       img.className = 'media-item';
       img.alt = '';
+      if (state.motion && group.length === 1) {
+        // 等倍(1.0)未満にならないよう、拡大→等倍 / 等倍→拡大 のどちらかにする
+        img.classList.add(Math.random() < 0.5 ? 'kb-in' : 'kb-out');
+        img.style.setProperty('--kb-origin', `${20 + Math.random() * 60}% ${20 + Math.random() * 60}%`);
+        img.style.setProperty('--kb-dur', `${state.duration + 1}s`);
+      }
       slideEl.appendChild(img);
       imageJobs.push(prepareImage(item, img));
     }
@@ -785,6 +797,11 @@ videoMuteCheck.addEventListener('change', () => {
 
 loopCheck.addEventListener('change', () => {
   state.loop = loopCheck.checked;
+  saveSettings();
+});
+
+motionCheck.addEventListener('change', () => {
+  state.motion = motionCheck.checked;
   saveSettings();
 });
 
