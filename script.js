@@ -411,6 +411,10 @@ const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let iCloudNoticeShown = false;
 
+if (isIOS && !window.navigator.standalone) {
+  document.getElementById('iosInstall').hidden = false;
+}
+
 function showPickerWaiting() {
   if (isIOS && !iCloudNoticeShown) {
     iCloudNoticeShown = true;
