@@ -289,9 +289,35 @@ function preloadUpcomingVideos(idx) {
   }
 }
 
-function renderSlide(idx, immediate = false) {
+// 前後数枚の画像を先読み・デコードしておき、遷移開始時に未表示になるのを防ぐ
+const preloadedImages = new Map();
+function preloadNearbyImages(idx) {
+  const keep = new Set();
+  const n = state.slides.length;
+  for (const d of [1, 2, -1]) {
+    if (Math.abs(d) >= n) continue;
+    state.slides[(idx + d + n) % n].forEach((item) => {
+      if (item.type !== 'image') return;
+      const url = getItemUrl(item);
+      keep.add(url);
+      if (preloadedImages.has(url)) return;
+      const im = new Image();
+      im.src = url;
+      im.decode().catch(() => {});
+      preloadedImages.set(url, im);
+    });
+  }
+  for (const url of preloadedImages.keys()) {
+    if (!keep.has(url)) preloadedImages.delete(url);
+  }
+}
+
+let renderToken = 0;
+
+function renderSlide(idx, immediate = false, dir = 1) {
   clearTimer();
   if (state.slides.length === 0) return;
+  const token = ++renderToken;
 
   const group = state.slides[idx];
   const slideEl = document.createElement('div');
@@ -324,6 +350,17 @@ function renderSlide(idx, immediate = false) {
     }
   });
 
+  const images = Array.from(slideEl.querySelectorAll('img'));
+  Promise.race([
+    Promise.all(images.map(img => img.decode().catch(() => {}))),
+    new Promise(resolve => setTimeout(resolve, 1500))
+  ]).then(() => {
+    if (token !== renderToken) return;
+    showSlide(slideEl, idx, immediate, dir, hasVideo, primaryVideo);
+  });
+}
+
+function showSlide(slideEl, idx, immediate, dir, hasVideo, primaryVideo) {
   const oldSlides = Array.from(stage.querySelectorAll('.slide'));
   const tr = immediate ? 'fade' : pickTransition();
 
@@ -334,15 +371,18 @@ function renderSlide(idx, immediate = false) {
     oldSlides.forEach(s => s.remove());
   } else {
     slideEl.classList.add('active', `tr-${tr}`, 'entering');
+    if (dir < 0) slideEl.classList.add('back');
     oldSlides.forEach((old) => {
       old.classList.remove('entering');
       old.classList.add(`tr-${tr}`, 'leaving');
+      if (dir < 0) old.classList.add('back');
       setTimeout(() => old.remove(), 750);
     });
   }
 
   updateCounter();
   preloadUpcomingVideos(idx);
+  preloadNearbyImages(idx);
 
   if (hasVideo && primaryVideo) {
     primaryVideo.play().catch(() => {});
@@ -365,7 +405,7 @@ function nextSlide() {
 function prevSlide() {
   if (state.slides.length === 0) return;
   state.index = (state.index - 1 + state.slides.length) % state.slides.length;
-  renderSlide(state.index);
+  renderSlide(state.index, false, -1);
 }
 
 function togglePlay() {
