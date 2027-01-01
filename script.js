@@ -1,4 +1,5 @@
 const stage = document.getElementById('stage');
+const stageBackground = document.getElementById('stageBackground');
 const empty = document.getElementById('empty');
 const topbar = document.getElementById('topbar');
 const controls = document.getElementById('controls');
@@ -437,6 +438,36 @@ async function prepareImage(item, img) {
 
 let renderToken = 0;
 
+function updateStageBackground(group, immediate = false) {
+  const item = group[0];
+  if (!item) return;
+
+  const oldMedia = Array.from(stageBackground.children);
+  const media = document.createElement(item.type === 'video' ? 'video' : 'img');
+  media.className = 'stage-background-media';
+  media.setAttribute('aria-hidden', 'true');
+  media.src = getItemUrl(item);
+
+  if (item.type === 'video') {
+    media.autoplay = true;
+    media.loop = true;
+    media.muted = true;
+    media.playsInline = true;
+    media.setAttribute('playsinline', '');
+  }
+
+  stageBackground.appendChild(media);
+  requestAnimationFrame(() => {
+    media.classList.add('active');
+    oldMedia.forEach((old) => old.classList.remove('active'));
+  });
+  setTimeout(() => oldMedia.forEach((old) => old.remove()), immediate ? 750 : 800);
+  if (item.type === 'video') {
+    media.play().catch(() => {});
+    if (!state.playing) media.pause();
+  }
+}
+
 function renderSlide(idx, immediate = false, dir = 1) {
   clearTimer();
   photoElapsed = 0;
@@ -560,6 +591,7 @@ function showSlide(slideEl, idx, immediate, dir, hasVideo, primaryVideo) {
   const oldSlides = Array.from(stage.querySelectorAll('.slide'));
   const tr = immediate ? 'fade' : pickTransition();
 
+  updateStageBackground(state.slides[idx], immediate);
   stage.appendChild(slideEl);
   clipMotion(slideEl);
 
@@ -598,6 +630,11 @@ function showSlide(slideEl, idx, immediate, dir, hasVideo, primaryVideo) {
 function showEnd() {
   clearTimer();
   renderToken++;
+  stageBackground.querySelectorAll('.stage-background-media').forEach((media) => {
+    if (media.tagName === 'VIDEO') media.pause();
+    media.classList.remove('active');
+    setTimeout(() => media.remove(), 750);
+  });
   state.ended = true;
   state.playing = false;
   updatePlayLabel();
@@ -653,6 +690,11 @@ function togglePlay() {
   state.playing = !state.playing;
   updatePlayLabel();
 
+  const backgroundVideo = stageBackground.querySelector('video.active');
+  if (backgroundVideo) {
+    if (state.playing) backgroundVideo.play().catch(() => {});
+    else backgroundVideo.pause();
+  }
   const currentVideo = stage.querySelector('.slide.active video');
   if (state.playing) {
     if (currentVideo) {
@@ -685,6 +727,7 @@ function clearAll() {
   state.ended = false;
   scaledCache.clear();
   stage.innerHTML = '';
+  stageBackground.innerHTML = '';
   empty.classList.remove('hidden');
   topbar.classList.add('hidden');
   controls.classList.add('hidden');

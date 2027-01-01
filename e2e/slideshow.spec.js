@@ -21,6 +21,7 @@ test.beforeEach(async ({ page }) => {
 async function load(page, n = 3) {
   await page.setInputFiles('#fileInput', images(n));
   await expect(page.locator('.slide.active')).toHaveCount(1);
+  await expect(page.locator('#stageBackground .stage-background-media.active')).toHaveCount(1);
   await expect(page.locator('#counter')).toHaveText(`1 / ${n}`);
 }
 
