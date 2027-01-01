@@ -446,12 +446,12 @@ function updateStageBackground(group, immediate = false) {
   const media = document.createElement(item.type === 'video' ? 'video' : 'img');
   media.className = 'stage-background-media';
   media.setAttribute('aria-hidden', 'true');
-  media.src = getItemUrl(item);
+  // 動画の背景は再生せず、先頭フレームの静止画として表示する
+  media.src = item.type === 'video' ? `${getItemUrl(item)}#t=0.001` : getItemUrl(item);
 
   if (item.type === 'video') {
-    media.autoplay = true;
-    media.loop = true;
     media.muted = true;
+    media.preload = 'auto';
     media.playsInline = true;
     media.setAttribute('playsinline', '');
   }
@@ -462,10 +462,6 @@ function updateStageBackground(group, immediate = false) {
     oldMedia.forEach((old) => old.classList.remove('active'));
   });
   setTimeout(() => oldMedia.forEach((old) => old.remove()), immediate ? 750 : 800);
-  if (item.type === 'video') {
-    media.play().catch(() => {});
-    if (!state.playing) media.pause();
-  }
 }
 
 function renderSlide(idx, immediate = false, dir = 1) {
@@ -690,11 +686,6 @@ function togglePlay() {
   state.playing = !state.playing;
   updatePlayLabel();
 
-  const backgroundVideo = stageBackground.querySelector('video.active');
-  if (backgroundVideo) {
-    if (state.playing) backgroundVideo.play().catch(() => {});
-    else backgroundVideo.pause();
-  }
   const currentVideo = stage.querySelector('.slide.active video');
   if (state.playing) {
     if (currentVideo) {
