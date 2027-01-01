@@ -500,13 +500,34 @@ function renderSlide(idx, immediate = false, dir = 1) {
 // 「全体を表示」では、拡大が写真の表示領域（余白を除く）からはみ出さないよう
 // スライド自体を写真の描画範囲でクリップする
 function clipMotion(slideEl) {
-  // 複数配置（全体を表示）は、各枠を画像の縦横比にして中央に寄せる
-  slideEl.querySelectorAll('.kb-frame').forEach((frame) => {
-    const m = frame.firstElementChild;
-    const nw = m.naturalWidth || m.width;
-    const nh = m.naturalHeight || m.height;
-    if (nw && nh) frame.style.setProperty('--ar', nw / nh);
-  });
+  // 複数配置（全体を表示）は、全画像を同じ高さに揃えて中央に寄せる
+  const frames = Array.from(slideEl.querySelectorAll('.kb-frame'));
+  if (frames.length) {
+    const ars = frames.map((f) => {
+      const m = f.firstElementChild;
+      const nw = m.naturalWidth || m.width;
+      const nh = m.naturalHeight || m.height;
+      return nw && nh ? nw / nh : 0;
+    });
+    if (state.fitMode === 'contain' && ars.every(Boolean)) {
+      const cs = getComputedStyle(slideEl);
+      const availW = slideEl.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
+        - (parseFloat(cs.columnGap) || 0) * (frames.length - 1);
+      const availH = slideEl.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      const h = Math.min(availH, availW / ars.reduce((a, b) => a + b, 0));
+      frames.forEach((f, k) => {
+        f.style.flex = 'none';
+        f.style.width = `${h * ars[k]}px`;
+        f.style.height = `${h}px`;
+      });
+    } else {
+      frames.forEach((f) => {
+        f.style.flex = '';
+        f.style.width = '';
+        f.style.height = '';
+      });
+    }
+  }
   slideEl.querySelectorAll('.kb-in, .kb-out').forEach((el) => {
     const target = el.parentElement.classList.contains('kb-frame') ? el.parentElement : slideEl;
     const nw = el.naturalWidth || el.width;
