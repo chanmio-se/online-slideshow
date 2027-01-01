@@ -53,6 +53,10 @@ html, body {
   padding: var(--slide-padding, 0px);
   opacity: 0;
   pointer-events: none;
+}
+
+.slide.entering,
+.slide.leaving {
   will-change: transform, opacity, filter;
 }
 

@@ -318,27 +318,78 @@ function preloadUpcomingVideos(idx) {
   }
 }
 
-// 前後数枚の画像を先読み・デコードしておき、遷移開始時に未表示になるのを防ぐ
-const preloadedImages = new Map();
+// 画像を画面サイズに縮小したcanvasとして先読みする。
+// 元画像をそのまま表示すると、大きな写真のデコードが遷移に間に合わず黒く表示されるため。
+const scaledCache = new Map();
+const canDownscale = typeof createImageBitmap === 'function';
+
+async function buildScaledCanvas(item) {
+  const bitmap = await createImageBitmap(item.file);
+  try {
+    const maxSide = Math.min(2560, Math.max(window.innerWidth, window.innerHeight) * Math.min(window.devicePixelRatio || 1, 2));
+    const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    return canvas;
+  } finally {
+    bitmap.close();
+  }
+}
+
+// 先読みは1枚ずつ順番に処理し、メインスレッドを占有してタップ反応が鈍くなるのを防ぐ
+let preloadChain = Promise.resolve();
+
+function getScaledCanvas(item, urgent = true) {
+  const url = getItemUrl(item);
+  if (!scaledCache.has(url)) {
+    let job;
+    if (urgent) {
+      job = buildScaledCanvas(item);
+    } else {
+      job = preloadChain.then(() => new Promise(resolve => setTimeout(resolve, 0)))
+        .then(() => buildScaledCanvas(item));
+      preloadChain = job.catch(() => {});
+    }
+    scaledCache.set(url, job.catch(() => null));
+  }
+  return scaledCache.get(url);
+}
+
 function preloadNearbyImages(idx) {
+  if (!canDownscale) return;
   const keep = new Set();
   const n = state.slides.length;
-  for (const d of [1, 2, -1]) {
-    if (Math.abs(d) >= n) continue;
+  for (const d of [0, 1, 2, -1]) {
+    if (Math.abs(d) >= n && d !== 0) continue;
     state.slides[(idx + d + n) % n].forEach((item) => {
       if (item.type !== 'image') return;
-      const url = getItemUrl(item);
-      keep.add(url);
-      if (preloadedImages.has(url)) return;
-      const im = new Image();
-      im.src = url;
-      im.decode().catch(() => {});
-      preloadedImages.set(url, im);
+      keep.add(getItemUrl(item));
+      getScaledCanvas(item, false);
     });
   }
-  for (const url of preloadedImages.keys()) {
-    if (!keep.has(url)) preloadedImages.delete(url);
+  for (const url of scaledCache.keys()) {
+    if (!keep.has(url)) scaledCache.delete(url);
   }
+}
+
+// 縮小canvasが用意できれば差し替え、できなければ<img>でデコード完了を待つ
+async function prepareImage(item, img) {
+  const cached = canDownscale ? await getScaledCanvas(item) : null;
+  if (cached) {
+    const canvas = document.createElement('canvas');
+    canvas.className = 'media-item';
+    canvas.width = cached.width;
+    canvas.height = cached.height;
+    canvas.getContext('2d').drawImage(cached, 0, 0);
+    img.replaceWith(canvas);
+    return;
+  }
+  img.src = getItemUrl(item);
+  await img.decode().catch(() => {});
 }
 
 let renderToken = 0;
@@ -355,6 +406,8 @@ function renderSlide(idx, immediate = false, dir = 1) {
 
   let hasVideo = false;
   let primaryVideo = null;
+
+  const imageJobs = [];
 
   group.forEach((item) => {
     if (item.type === 'video') {
@@ -373,16 +426,15 @@ function renderSlide(idx, immediate = false, dir = 1) {
     } else {
       const img = document.createElement('img');
       img.className = 'media-item';
-      img.src = getItemUrl(item);
       img.alt = '';
       slideEl.appendChild(img);
+      imageJobs.push(prepareImage(item, img));
     }
   });
 
-  const images = Array.from(slideEl.querySelectorAll('img'));
   Promise.race([
-    Promise.all(images.map(img => img.decode().catch(() => {}))),
-    new Promise(resolve => setTimeout(resolve, 1500))
+    Promise.all(imageJobs),
+    new Promise(resolve => setTimeout(resolve, 4000))
   ]).then(() => {
     if (token !== renderToken) return;
     showSlide(slideEl, idx, immediate, dir, hasVideo, primaryVideo);
@@ -411,7 +463,10 @@ function showSlide(slideEl, idx, immediate, dir, hasVideo, primaryVideo) {
 
   updateCounter();
   preloadUpcomingVideos(idx);
-  preloadNearbyImages(idx);
+  // 遷移アニメーション中は重い処理を避け、終わってから先読みする
+  setTimeout(() => {
+    if (idx === state.index && !state.ended) preloadNearbyImages(idx);
+  }, immediate ? 0 : 800);
 
   if (hasVideo && primaryVideo) {
     primaryVideo.play().catch(() => {});
@@ -510,6 +565,7 @@ function clearAll() {
   state.slides = [];
   state.index = 0;
   state.ended = false;
+  scaledCache.clear();
   stage.innerHTML = '';
   empty.classList.remove('hidden');
   topbar.classList.add('hidden');
