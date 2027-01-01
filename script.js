@@ -699,7 +699,7 @@ fitModeGroup.addEventListener('click', (e) => {
   saveSettings();
 });
 
-durationRange.addEventListener('input', () => {
+const onDurationChange = () => {
   state.duration = Number(durationRange.value);
   durationVal.textContent = t('seconds', { n: state.duration });
   saveSettings();
@@ -709,7 +709,9 @@ durationRange.addEventListener('input', () => {
     clearTimer();
     state.timer = setTimeout(nextSlide, state.duration * 1000);
   }
-});
+};
+durationRange.addEventListener('input', onDurationChange);
+durationRange.addEventListener('change', onDurationChange);
 
 portraitGroup.addEventListener('click', async (e) => {
   const btn = e.target.closest('button');
