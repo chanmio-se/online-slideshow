@@ -30,6 +30,8 @@ const loopCheck = document.getElementById('loopCheck');
 const clearBtn = document.getElementById('clearBtn');
 
 const TRANSITIONS = ['fade', 'slide', 'zoom', 'flip', 'blur'];
+const langSelect = document.getElementById('langSelect');
+
 const SETTINGS_STORAGE_KEY = 'online-slideshow-settings';
 
 const state = {
@@ -47,6 +49,7 @@ const state = {
   shuffle: false,
   videoMute: false,
   loop: true,
+  lang: null,
   ended: false
 };
 
@@ -59,6 +62,7 @@ function loadSettings() {
     if (['random', ...TRANSITIONS].includes(saved.transition)) state.transition = saved.transition;
     if (typeof saved.shuffle === 'boolean') state.shuffle = saved.shuffle;
     if (typeof saved.videoMute === 'boolean') state.videoMute = saved.videoMute;
+    if (LANGS.includes(saved.lang)) state.lang = saved.lang;
     if (typeof saved.loop === 'boolean') state.loop = saved.loop;
   } catch {
     try {
@@ -78,11 +82,34 @@ function saveSettings() {
       transition: state.transition,
       shuffle: state.shuffle,
       videoMute: state.videoMute,
-      loop: state.loop
+      loop: state.loop,
+      lang: state.lang
     }));
   } catch {
     // Settings remain available for the current page even if storage is unavailable.
   }
+}
+
+function updatePlayLabel() {
+  playPauseBtn.textContent = state.playing ? t('pause') : t('play');
+}
+
+function updateCounter_i18n() {
+  if (state.ended) counter.textContent = t('ended');
+}
+
+function setLang(lang) {
+  currentLang = lang;
+  applyI18n();
+  updatePlayLabel();
+  durationVal.textContent = t('seconds', { n: state.duration });
+  langSelect.value = lang;
+  const endEl = stage.querySelector('.end-slide');
+  if (endEl) {
+    endEl.querySelector('p').textContent = t('endTitle');
+    endEl.querySelector('button').textContent = t('replay');
+  }
+  updateCounter_i18n();
 }
 
 function syncSettingsUI() {
@@ -90,7 +117,7 @@ function syncSettingsUI() {
     button.classList.toggle('active', button.dataset.value === state.fitMode);
   });
   durationRange.value = state.duration;
-  durationVal.textContent = `${state.duration}秒`;
+  durationVal.textContent = t('seconds', { n: state.duration });
   portraitGroup.querySelectorAll('button').forEach(button => {
     button.classList.toggle('active', Number(button.dataset.value) === state.portraitCount);
   });
@@ -98,6 +125,7 @@ function syncSettingsUI() {
   shuffleCheck.checked = state.shuffle;
   videoMuteCheck.checked = state.videoMute;
   loopCheck.checked = state.loop;
+  langSelect.value = currentLang;
 }
 
 function applyVisualVars() {
@@ -226,7 +254,7 @@ async function handleFiles(fileList) {
   if (wasEmpty) {
     state.index = 0;
     state.playing = true;
-    playPauseBtn.textContent = '一時停止';
+    updatePlayLabel();
     renderSlide(state.index, true);
   } else {
     updateCounter();
@@ -400,8 +428,8 @@ function showEnd() {
   renderToken++;
   state.ended = true;
   state.playing = false;
-  playPauseBtn.textContent = '再生';
-  counter.textContent = '終了';
+  updatePlayLabel();
+  counter.textContent = t('ended');
 
   const oldSlides = Array.from(stage.querySelectorAll('.slide'));
   oldSlides.forEach(old => {
@@ -413,7 +441,7 @@ function showEnd() {
 
   const endEl = document.createElement('div');
   endEl.className = 'slide end-slide active tr-fade entering';
-  endEl.innerHTML = '<p>おわり</p><button type="button">もう一度見る</button>';
+  endEl.innerHTML = `<p>${t('endTitle')}</p><button type="button">${t('replay')}</button>`;
   endEl.querySelector('button').addEventListener('click', (e) => {
     e.stopPropagation();
     restart();
@@ -424,7 +452,7 @@ function showEnd() {
 function restart() {
   state.index = 0;
   state.playing = true;
-  playPauseBtn.textContent = '一時停止';
+  updatePlayLabel();
   renderSlide(0);
 }
 
@@ -451,7 +479,7 @@ function togglePlay() {
     return;
   }
   state.playing = !state.playing;
-  playPauseBtn.textContent = state.playing ? '一時停止' : '再生';
+  updatePlayLabel();
 
   const currentVideo = stage.querySelector('.slide.active video');
   if (state.playing) {
@@ -531,12 +559,12 @@ if (isIOS && !window.navigator.standalone) {
 function showPickerWaiting() {
   if (isIOS && !iCloudNoticeShown) {
     iCloudNoticeShown = true;
-    alert('iCloud上の写真・動画を選ぶと、ダウンロードに時間がかかる場合があります。選択後、しばらくお待ちください。');
+    alert(t('iCloudNotice'));
   }
   pickerWaiting = true;
   clearTimeout(pickerTimer);
   loadingProgress.removeAttribute('value');
-  loadingText.textContent = '画像を準備中…';
+  loadingText.textContent = t('preparingImages');
   loading.classList.add('open');
 }
 
@@ -617,7 +645,7 @@ fitModeGroup.addEventListener('click', (e) => {
 
 durationRange.addEventListener('input', () => {
   state.duration = Number(durationRange.value);
-  durationVal.textContent = `${state.duration}秒`;
+  durationVal.textContent = t('seconds', { n: state.duration });
   saveSettings();
 });
 
@@ -660,6 +688,12 @@ loopCheck.addEventListener('change', () => {
   saveSettings();
 });
 
+langSelect.addEventListener('change', () => {
+  state.lang = langSelect.value;
+  setLang(state.lang);
+  saveSettings();
+});
+
 clearBtn.addEventListener('click', clearAll);
 
 window.addEventListener('beforeunload', () => {
@@ -669,5 +703,6 @@ window.addEventListener('beforeunload', () => {
 });
 
 loadSettings();
+setLang(state.lang || detectLang());
 syncSettingsUI();
 applyVisualVars();
