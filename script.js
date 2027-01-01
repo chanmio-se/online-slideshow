@@ -46,7 +46,8 @@ const state = {
   transition: 'random',
   shuffle: false,
   videoMute: false,
-  loop: true
+  loop: true,
+  ended: false
 };
 
 function loadSettings() {
@@ -318,6 +319,7 @@ function renderSlide(idx, immediate = false, dir = 1) {
   clearTimer();
   if (state.slides.length === 0) return;
   const token = ++renderToken;
+  state.ended = false;
 
   const group = state.slides[idx];
   const slideEl = document.createElement('div');
@@ -386,23 +388,50 @@ function showSlide(slideEl, idx, immediate, dir, hasVideo, primaryVideo) {
   if (hasVideo && primaryVideo) {
     primaryVideo.play().catch(() => {});
     primaryVideo.onended = () => {
-      if (state.playing) nextSlide(true);
+      if (state.playing) nextSlide();
     };
   } else if (state.playing) {
-    state.timer = setTimeout(() => nextSlide(true), state.duration * 1000);
+    state.timer = setTimeout(nextSlide, state.duration * 1000);
   }
 }
 
-function stopAtEnd() {
+function showEnd() {
+  clearTimer();
+  renderToken++;
+  state.ended = true;
   state.playing = false;
   playPauseBtn.textContent = '再生';
-  clearTimer();
+  counter.textContent = '終了';
+
+  const oldSlides = Array.from(stage.querySelectorAll('.slide'));
+  oldSlides.forEach(old => {
+    old.querySelectorAll('video').forEach(v => v.pause());
+    old.classList.remove('entering');
+    old.classList.add('tr-fade', 'leaving');
+    setTimeout(() => old.remove(), 750);
+  });
+
+  const endEl = document.createElement('div');
+  endEl.className = 'slide end-slide active tr-fade entering';
+  endEl.innerHTML = '<p>おわり</p><button type="button">もう一度見る</button>';
+  endEl.querySelector('button').addEventListener('click', (e) => {
+    e.stopPropagation();
+    restart();
+  });
+  stage.appendChild(endEl);
 }
 
-function nextSlide(auto = false) {
-  if (state.slides.length === 0) return;
+function restart() {
+  state.index = 0;
+  state.playing = true;
+  playPauseBtn.textContent = '一時停止';
+  renderSlide(0);
+}
+
+function nextSlide() {
+  if (state.slides.length === 0 || state.ended) return;
   if (!state.loop && state.index === state.slides.length - 1) {
-    if (auto === true) stopAtEnd();
+    showEnd();
     return;
   }
   state.index = (state.index + 1) % state.slides.length;
@@ -411,28 +440,25 @@ function nextSlide(auto = false) {
 
 function prevSlide() {
   if (state.slides.length === 0) return;
-  if (!state.loop && state.index === 0) return;
-  state.index = (state.index - 1 + state.slides.length) % state.slides.length;
+  if (!state.ended && !state.loop && state.index === 0) return;
+  if (!state.ended) state.index = (state.index - 1 + state.slides.length) % state.slides.length;
   renderSlide(state.index, false, -1);
 }
 
 function togglePlay() {
-  state.playing = !state.playing;
-  playPauseBtn.textContent = state.playing ? '一時停止' : '再生';
-
-  // ループ無効で最後まで再生済みの場合は最初から再開する
-  if (state.playing && !state.loop && state.index === state.slides.length - 1 && state.slides.length > 1) {
-    state.index = 0;
-    renderSlide(0, false, 1);
+  if (state.ended) {
+    restart();
     return;
   }
+  state.playing = !state.playing;
+  playPauseBtn.textContent = state.playing ? '一時停止' : '再生';
 
   const currentVideo = stage.querySelector('.slide.active video');
   if (state.playing) {
     if (currentVideo) {
       currentVideo.play().catch(() => {});
     } else {
-      state.timer = setTimeout(() => nextSlide(true), state.duration * 1000);
+      state.timer = setTimeout(nextSlide, state.duration * 1000);
     }
   } else {
     clearTimer();
@@ -455,6 +481,7 @@ function clearAll() {
   state.items = [];
   state.slides = [];
   state.index = 0;
+  state.ended = false;
   stage.innerHTML = '';
   empty.classList.remove('hidden');
   topbar.classList.add('hidden');
@@ -571,7 +598,7 @@ stage.addEventListener('click', (e) => {
   else toggleUI();
 });
 prevBtn.addEventListener('click', prevSlide);
-nextBtn.addEventListener('click', () => nextSlide());
+nextBtn.addEventListener('click', nextSlide);
 playPauseBtn.addEventListener('click', togglePlay);
 
 openSettingsBtn.addEventListener('click', openSettings);
